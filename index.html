@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>McDonald's Order Controller</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/vue/3.4.21/vue.global.prod.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --red:     #DA291C;
+      --yellow:  #FFC72C;
+      --dark:    #1A1A1A;
+      --panel:   #111111;
+      --surface: #1E1E1E;
+      --border:  #2A2A2A;
+      --text:    #F0F0F0;
+      --muted:   #666;
+      --green:   #27AE60;
+      --blue:    #2980B9;
+      --orange:  #E67E22;
+      --radius:  6px;
+    }
+
+    body {
+      background: var(--dark);
+      color: var(--text);
+      font-family: 'IBM Plex Sans', sans-serif;
+      min-height: 100vh;
+      padding: 0;
+    }
+
+    /* ── Header ── */
+    header {
+      background: var(--red);
+      padding: 0 32px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      height: 64px;
+      border-bottom: 4px solid var(--yellow);
+    }
+    .logo {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 2.2rem;
+      color: var(--yellow);
+      letter-spacing: 2px;
+    }
+    .header-title {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.75rem;
+      color: rgba(255,255,255,0.7);
+      letter-spacing: 3px;
+      text-transform: uppercase;
+    }
+    .header-status {
+      margin-left: auto;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.7rem;
+      color: rgba(255,255,255,0.5);
+    }
+    .header-status span {
+      color: var(--yellow);
+      font-weight: 600;
+    }
+
+    /* ── Layout ── */
+    .app {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      grid-template-rows: auto 1fr;
+      min-height: calc(100vh - 68px);
+    }
+
+    /* ── Control Panel ── */
+    .control-panel {
+      grid-row: 1 / 3;
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+    .section-label {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 12px 16px;
+      border: none;
+      border-radius: var(--radius);
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-transform: uppercase;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-normal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-normal:hover { border-color: var(--yellow); color: var(--yellow); }
+    .btn-vip {
+      background: rgba(255,199,44,0.1);
+      border: 1px solid var(--yellow);
+      color: var(--yellow);
+    }
+    .btn-vip:hover { background: rgba(255,199,44,0.2); }
+    .btn-add {
+      background: rgba(39,174,96,0.1);
+      border: 1px solid var(--green);
+      color: var(--green);
+    }
+    .btn-add:hover { background: rgba(39,174,96,0.2); }
+    .btn-remove {
+      background: rgba(218,41,28,0.1);
+      border: 1px solid var(--red);
+      color: #ff6b6b;
+    }
+    .btn-remove:hover { background: rgba(218,41,28,0.2); }
+    .btn-remove:disabled { opacity: 0.3; cursor: not-allowed; }
+    .btn-icon { font-size: 1rem; }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* Bot summary */
+    .bot-summary {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+    .bot-summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.75rem;
+      margin-bottom: 6px;
+    }
+    .bot-summary-row:last-child { margin-bottom: 0; }
+    .bot-summary-label { color: var(--muted); }
+    .bot-summary-val { font-weight: 600; }
+    .val-green { color: var(--green); }
+    .val-orange { color: var(--orange); }
+    .val-muted { color: var(--muted); }
+
+    /* ── Stats Bar ── */
+    .stats-bar {
+      grid-column: 2;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      gap: 32px;
+      align-items: center;
+    }
+    .stat {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .stat-val {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.8rem;
+      line-height: 1;
+      color: var(--yellow);
+    }
+    .stat-label {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.6rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .stat-divider {
+      width: 1px;
+      height: 36px;
+      background: var(--border);
+    }
+
+    /* ── Main Board ── */
+    .board {
+      grid-column: 2;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 0;
+    }
+    .column {
+      padding: 20px;
+      border-right: 1px solid var(--border);
+      min-height: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .column:last-child { border-right: none; }
+    .col-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+    .col-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.1rem;
+      letter-spacing: 3px;
+    }
+    .col-title-pending { color: var(--orange); }
+    .col-title-processing { color: var(--blue); }
+    .col-title-complete { color: var(--green); }
+    .col-count {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2px 8px;
+    }
+
+    /* ── Order Card ── */
+    .order-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      animation: slideIn 0.2s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .order-card.vip {
+      border-color: rgba(255,199,44,0.4);
+    }
+    .order-card.vip::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 3px;
+      background: var(--yellow);
+    }
+    .order-card.processing {
+      border-color: rgba(41,128,185,0.4);
+    }
+    .order-card.processing::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 3px;
+      background: var(--blue);
+    }
+    .order-card.complete {
+      border-color: rgba(39,174,96,0.3);
+      opacity: 0.75;
+    }
+    .order-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .order-number {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .order-badge {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.6rem;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      padding: 2px 7px;
+      border-radius: 3px;
+      text-transform: uppercase;
+    }
+    .badge-vip {
+      background: rgba(255,199,44,0.15);
+      color: var(--yellow);
+      border: 1px solid rgba(255,199,44,0.3);
+    }
+    .badge-normal {
+      background: rgba(255,255,255,0.05);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .order-meta {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.65rem;
+      color: var(--muted);
+    }
+
+    /* Progress bar */
+    .progress-wrap {
+      height: 3px;
+      background: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .progress-bar {
+      height: 100%;
+      background: var(--blue);
+      border-radius: 2px;
+      transition: width 0.5s linear;
+    }
+    .progress-label {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.6rem;
+      color: var(--blue);
+      text-align: right;
+    }
+
+    /* ── Bot Cards ── */
+    .bot-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .bot-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.75rem;
+    }
+    .bot-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .bot-dot.idle { background: var(--muted); }
+    .bot-dot.busy {
+      background: var(--blue);
+      box-shadow: 0 0 6px var(--blue);
+      animation: pulse 1s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+    .bot-name { color: var(--text); flex: 1; }
+    .bot-status-idle { color: var(--muted); }
+    .bot-status-busy { color: var(--blue); }
+
+    /* Empty state */
+    .empty {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--muted);
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 1px;
+    }
+    .empty-icon { font-size: 2rem; margin-bottom: 8px; opacity: 0.3; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo">M</div>
+    <div>
+      <div class="logo" style="font-size:1rem; color:white; letter-spacing:1px;">McDonald's</div>
+      <div class="header-title">Order Controller System</div>
+    </div>
+    <div class="header-status">
+      ORDERS PROCESSED: <span>{{ completedOrders.length }}</span>
+    </div>
+  </header>
+
+  <div class="app">
+    <!-- Control Panel -->
+    <aside class="control-panel">
+      <div>
+        <div class="section-label">New Order</div>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <button class="btn btn-normal" @click="addOrder('normal')">
+            <span class="btn-icon">🍔</span> New Normal Order
+          </button>
+          <button class="btn btn-vip" @click="addOrder('vip')">
+            <span class="btn-icon">⭐</span> New VIP Order
+          </button>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div>
+        <div class="section-label">Manage Bots</div>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <button class="btn btn-add" @click="addBot">
+            <span class="btn-icon">🤖</span> + Bot
+          </button>
+          <button class="btn btn-remove" @click="removeBot" :disabled="bots.length === 0">
+            <span class="btn-icon">🗑</span> - Bot
+          </button>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div>
+        <div class="section-label">Bot Status</div>
+        <div class="bot-summary">
+          <div class="bot-summary-row">
+            <span class="bot-summary-label">Total Bots</span>
+            <span class="bot-summary-val">{{ bots.length }}</span>
+          </div>
+          <div class="bot-summary-row">
+            <span class="bot-summary-label">Processing</span>
+            <span class="bot-summary-val val-blue" style="color:var(--blue)">{{ bots.filter(b=>b.orderId).length }}</span>
+          </div>
+          <div class="bot-summary-row">
+            <span class="bot-summary-label">Idle</span>
+            <span class="bot-summary-val val-muted">{{ bots.filter(b=>!b.orderId).length }}</span>
+          </div>
+        </div>
+
+        <div class="bot-list" style="margin-top:12px;">
+          <div v-for="bot in bots" :key="bot.id" class="bot-card">
+            <div class="bot-dot" :class="bot.orderId ? 'busy' : 'idle'"></div>
+            <span class="bot-name">Bot #{{ bot.id }}</span>
+            <span :class="bot.orderId ? 'bot-status-busy' : 'bot-status-idle'">
+              {{ bot.orderId ? '#' + bot.orderId : 'IDLE' }}
+            </span>
+          </div>
+          <div v-if="bots.length === 0" style="font-family:'IBM Plex Mono',monospace; font-size:0.65rem; color:var(--muted); text-align:center; padding:8px;">
+            No bots active
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Stats Bar -->
+    <div class="stats-bar">
+      <div class="stat">
+        <div class="stat-val">{{ pendingOrders.length }}</div>
+        <div class="stat-label">Pending</div>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat">
+        <div class="stat-val" style="color:var(--blue)">{{ processingOrders.length }}</div>
+        <div class="stat-label">Processing</div>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat">
+        <div class="stat-val" style="color:var(--green)">{{ completedOrders.length }}</div>
+        <div class="stat-label">Completed</div>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat">
+        <div class="stat-val">{{ orderCounter - 1 < 0 ? 0 : orderCounter - 1 }}</div>
+        <div class="stat-label">Total Orders</div>
+      </div>
+    </div>
+
+    <!-- Board -->
+    <div class="board">
+      <!-- PENDING -->
+      <div class="column">
+        <div class="col-header">
+          <div class="col-title col-title-pending">Pending</div>
+          <div class="col-count">{{ pendingOrders.length }}</div>
+        </div>
+        <template v-if="pendingOrders.length">
+          <div
+            v-for="order in pendingOrders"
+            :key="order.id"
+            class="order-card"
+            :class="{ vip: order.type === 'vip' }"
+          >
+            <div class="order-top">
+              <span class="order-number">Order #{{ order.id }}</span>
+              <span class="order-badge" :class="order.type === 'vip' ? 'badge-vip' : 'badge-normal'">
+                {{ order.type === 'vip' ? '⭐ VIP' : 'Normal' }}
+              </span>
+            </div>
+            <div class="order-meta">Queued at {{ order.createdAt }}</div>
+          </div>
+        </template>
+        <div v-else class="empty">
+          <div class="empty-icon">📋</div>
+          No pending orders
+        </div>
+      </div>
+
+      <!-- PROCESSING -->
+      <div class="column">
+        <div class="col-header">
+          <div class="col-title col-title-processing">Processing</div>
+          <div class="col-count">{{ processingOrders.length }}</div>
+        </div>
+        <template v-if="processingOrders.length">
+          <div
+            v-for="order in processingOrders"
+            :key="order.id"
+            class="order-card processing"
+          >
+            <div class="order-top">
+              <span class="order-number">Order #{{ order.id }}</span>
+              <span class="order-badge" :class="order.type === 'vip' ? 'badge-vip' : 'badge-normal'">
+                {{ order.type === 'vip' ? '⭐ VIP' : 'Normal' }}
+              </span>
+            </div>
+            <div class="order-meta">Bot #{{ order.botId }} · {{ order.elapsedSeconds }}s / 10s</div>
+            <div class="progress-wrap">
+              <div class="progress-bar" :style="{ width: (order.elapsedSeconds / 10 * 100) + '%' }"></div>
+            </div>
+            <div class="progress-label">{{ 10 - order.elapsedSeconds }}s remaining</div>
+          </div>
+        </template>
+        <div v-else class="empty">
+          <div class="empty-icon">⚙️</div>
+          No orders processing
+        </div>
+      </div>
+
+      <!-- COMPLETE -->
+      <div class="column">
+        <div class="col-header">
+          <div class="col-title col-title-complete">Complete</div>
+          <div class="col-count">{{ completedOrders.length }}</div>
+        </div>
+        <template v-if="completedOrders.length">
+          <div
+            v-for="order in [...completedOrders].reverse()"
+            :key="order.id"
+            class="order-card complete"
+          >
+            <div class="order-top">
+              <span class="order-number">Order #{{ order.id }}</span>
+              <span class="order-badge" :class="order.type === 'vip' ? 'badge-vip' : 'badge-normal'">
+                {{ order.type === 'vip' ? '⭐ VIP' : 'Normal' }}
+              </span>
+            </div>
+            <div class="order-meta">✓ Done at {{ order.completedAt }}</div>
+          </div>
+        </template>
+        <div v-else class="empty">
+          <div class="empty-icon">✅</div>
+          No completed orders
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const { createApp, ref, computed, onUnmounted } = Vue;
+
+createApp({
+  setup() {
+    const orderCounter = ref(1);
+    const botCounter   = ref(1);
+
+    const pendingOrders    = ref([]);
+    const processingOrders = ref([]);
+    const completedOrders  = ref([]);
+    const bots             = ref([]);
+
+    // Global tick interval for progress bars
+    const tickInterval = setInterval(() => {
+      processingOrders.value.forEach(order => {
+        order.elapsedSeconds = Math.min(10, +(order.elapsedSeconds + 0.5).toFixed(1));
+      });
+    }, 500);
+
+    onUnmounted(() => clearInterval(tickInterval));
+
+    function now() {
+      return new Date().toLocaleTimeString();
+    }
+
+    // ── Add Order ──
+    function addOrder(type) {
+      const order = {
+        id:             orderCounter.value++,
+        type,
+        status:         'pending',
+        createdAt:      now(),
+        completedAt:    null,
+        botId:          null,
+        elapsedSeconds: 0,
+      };
+
+      if (type === 'vip') {
+        // Insert behind last VIP, before first Normal
+        const lastVipIndex = [...pendingOrders.value].map(o => o.type).lastIndexOf('vip');
+        pendingOrders.value.splice(lastVipIndex + 1, 0, order);
+      } else {
+        pendingOrders.value.push(order);
+      }
+
+      // Wake any idle bot
+      assignPendingToIdleBots();
+    }
+
+    // ── Assign pending orders to idle bots ──
+    function assignPendingToIdleBots() {
+      for (const bot of bots.value) {
+        if (!bot.orderId && pendingOrders.value.length > 0) {
+          startProcessing(bot);
+        }
+      }
+    }
+
+    function startProcessing(bot) {
+      if (pendingOrders.value.length === 0) return;
+
+      const order = pendingOrders.value.shift();
+      order.status         = 'processing';
+      order.botId          = bot.id;
+      order.elapsedSeconds = 0;
+      bot.orderId          = order.id;
+
+      processingOrders.value.push(order);
+
+      bot.timer = setTimeout(() => {
+        completeOrder(bot, order);
+      }, 10000);
+    }
+
+    function completeOrder(bot, order) {
+      // Remove from processing
+      const idx = processingOrders.value.findIndex(o => o.id === order.id);
+      if (idx !== -1) processingOrders.value.splice(idx, 1);
+
+      order.status      = 'complete';
+      order.completedAt = now();
+      completedOrders.value.push(order);
+
+      bot.orderId = null;
+      bot.timer   = null;
+
+      // Pick next
+      if (pendingOrders.value.length > 0) {
+        startProcessing(bot);
+      }
+    }
+
+    // ── Add Bot ──
+    function addBot() {
+      const bot = { id: botCounter.value++, orderId: null, timer: null };
+      bots.value.push(bot);
+      assignPendingToIdleBots();
+    }
+
+    // ── Remove Bot ──
+    function removeBot() {
+      if (bots.value.length === 0) return;
+
+      // Remove the newest bot
+      const bot = bots.value.pop();
+
+      if (bot.timer) {
+        clearTimeout(bot.timer);
+
+        // Return its order to pending (front of normal queue / after VIPs)
+        const orderIdx = processingOrders.value.findIndex(o => o.id === bot.orderId);
+        if (orderIdx !== -1) {
+          const order    = processingOrders.value.splice(orderIdx, 1)[0];
+          order.status   = 'pending';
+          order.botId    = null;
+          order.elapsedSeconds = 0;
+
+          // Re-insert: if VIP, after last VIP; if normal, before first normal (end of VIP section)
+          if (order.type === 'vip') {
+            const lastVipIdx = [...pendingOrders.value].map(o => o.type).lastIndexOf('vip');
+            pendingOrders.value.splice(lastVipIdx + 1, 0, order);
+          } else {
+            // Put at front of normal orders (right after all VIPs)
+            const firstNormalIdx = pendingOrders.value.findIndex(o => o.type === 'normal');
+            if (firstNormalIdx === -1) {
+              pendingOrders.value.push(order);
+            } else {
+              pendingOrders.value.splice(firstNormalIdx, 0, order);
+            }
+          }
+        }
+      }
+    }
+
+    return {
+      orderCounter,
+      pendingOrders,
+      processingOrders,
+      completedOrders,
+      bots,
+      addOrder,
+      addBot,
+      removeBot,
+    };
+  }
+}).mount('#app');
+</script>
+</body>
+</html>
